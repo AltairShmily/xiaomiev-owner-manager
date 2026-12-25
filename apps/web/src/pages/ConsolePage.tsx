@@ -359,7 +359,7 @@ export function ConsolePage() {
 
         {isCharging ? (
           <div className="hero-charge-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+            <div className="hero-charge-grid">
               <div>
                 <div style={{ fontSize: 12, color: '#6ee7b7', marginBottom: 4 }}>● 补能视图预览</div>
                 <div className="hero-metric-val">
@@ -543,30 +543,30 @@ export function ConsolePage() {
               完整能效分析 →
             </button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+          <div className="console-stat-grid">
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">活跃天数</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{l30.activeDays}<small>天</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{l30.activeDays}<small>天</small></div>
             </div>
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">总补能</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{fmtNum(l30.chargeEnergy, 1)}<small>kWh</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{fmtNum(l30.chargeEnergy, 1)}<small>kWh</small></div>
             </div>
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">平均能耗</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{fmtNum(l30.avgConsumption, 1)}<small>kWh/100km</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{fmtNum(l30.avgConsumption, 1)}<small>kWh/100km</small></div>
             </div>
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">最高车速</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{l30.maxSpeed || '—'}<small>km/h</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{l30.maxSpeed || '—'}<small>km/h</small></div>
             </div>
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">平均车速</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{fmtNum(l30.avgSpeed, 1)}<small>km/h</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{fmtNum(l30.avgSpeed, 1)}<small>km/h</small></div>
             </div>
             <div style={{ padding: 12, borderRadius: 12, background: 'var(--bg-subtle)' }}>
               <div className="kpi-label">行程次数</div>
-              <div className="kpi-value" style={{ fontSize: 20 }}>{l30.count}<small>次</small></div>
+              <div className="kpi-value" style={{ fontSize: 19 }}>{l30.count}<small>次</small></div>
             </div>
           </div>
         </div>
@@ -576,20 +576,20 @@ export function ConsolePage() {
             <h2 className="card-title">驾驶模式分析（智驾 vs 人驾）</h2>
             <span className="card-subtitle">NOA / LCC 辅助驾驶占比</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', alignItems: 'center', gap: 16 }}>
+          <div className="chart-split-lg">
             <EChart option={drivingModeOption} height={190} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '12px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
                 <span style={{ fontSize: 13 }}>
                   <span style={{ color: '#3b82f6', marginRight: 6 }}>●</span>智能驾驶里程
                 </span>
-                <b className="tabular">{noaKm} km ({fmtNum(noaPercent, 1)}%)</b>
+                <b className="tabular" style={{ whiteSpace: 'nowrap' }}>{noaKm} km ({fmtNum(noaPercent, 1)}%)</b>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '12px 14px', borderRadius: 12, background: 'var(--bg-subtle)' }}>
                 <span style={{ fontSize: 13 }}>
                   <span style={{ color: '#f59e0b', marginRight: 6 }}>●</span>人工驾驶里程
                 </span>
-                <b className="tabular">{manualKm} km ({fmtNum(manualPercent, 1)}%)</b>
+                <b className="tabular" style={{ whiteSpace: 'nowrap' }}>{manualKm} km ({fmtNum(manualPercent, 1)}%)</b>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
                 数据来自小米汽车官方 <code>trip/dataPage</code> 智驾统计，包含高速/城市 NOA 及 LCC 里程。
@@ -625,18 +625,18 @@ export function ConsolePage() {
           <div className="card-header">
             <h3 className="card-title">能效分布（近 30 天）</h3>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'center', gap: 12 }}>
+          <div className="chart-split-sm">
             <EChart option={effDistOption} height={140} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                 <span><span style={{ color: '#10b981' }}>●</span> 低能耗 (≤15)</span>
                 <b className="tabular">{l30.effDist.low}%</b>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                 <span><span style={{ color: '#f59e0b' }}>●</span> 中能耗 (15-20)</span>
                 <b className="tabular">{l30.effDist.mid}%</b>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                 <span><span style={{ color: '#ef4444' }}>●</span> 高能耗 (&gt;20)</span>
                 <b className="tabular">{l30.effDist.high}%</b>
               </div>
@@ -648,14 +648,14 @@ export function ConsolePage() {
           <div className="card-header">
             <h3 className="card-title">昼夜驾驶分布（近 30 天）</h3>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'center', gap: 12 }}>
+          <div className="chart-split-sm">
             <EChart option={dayNightOption} height={140} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                 <span><span style={{ color: '#facc15' }}>●</span> 白天 (06:00-18:00)</span>
                 <b className="tabular">{l30.dayRatio}%</b>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                 <span><span style={{ color: '#6366f1' }}>●</span> 夜间 (18:00-06:00)</span>
                 <b className="tabular">{l30.nightRatio}%</b>
               </div>

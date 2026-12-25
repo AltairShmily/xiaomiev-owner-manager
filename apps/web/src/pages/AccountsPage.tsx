@@ -441,9 +441,9 @@ export function AccountsPage() {
                 const isCurrent = acct.id === activeAccountId;
                 return (
                   <div key={acct.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                           <span className={`status-dot ${acct.status}`} />
                           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{acct.displayName}</h3>
                           {acct.isDemo && <span className="badge badge-blue">演示数据</span>}
@@ -451,7 +451,7 @@ export function AccountsPage() {
                           {acct.status === 'archived' && <span className="badge badge-gray">归档只读</span>}
                           {isCurrent && <span className="badge badge-orange">当前视图</span>}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, wordBreak: 'break-word' }}>
                           小米 UID：{acct.xiaomiUid || '—'} · 已存原始记录 {acct.recordCount} 条 · 最后同步{' '}
                           {fmtDateTime(acct.lastSyncOkAt)}
                         </div>
@@ -471,7 +471,7 @@ export function AccountsPage() {
                     </div>
 
                     {acct.lastError && (
-                      <div style={{ fontSize: 12, padding: '8px 10px', borderRadius: 8, background: 'var(--red-soft)', color: 'var(--red)' }}>
+                      <div style={{ fontSize: 12, padding: '8px 10px', borderRadius: 8, background: 'var(--red-soft)', color: 'var(--red)', wordBreak: 'break-word' }}>
                         最近同步异常：{acct.lastError}
                       </div>
                     )}
@@ -488,6 +488,8 @@ export function AccountsPage() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: 8,
                               padding: '8px 12px',
                               borderRadius: 10,
                               background: 'var(--bg-subtle)',
@@ -495,7 +497,7 @@ export function AccountsPage() {
                               fontSize: 13,
                             }}
                           >
-                            <div>
+                            <div style={{ minWidth: 0 }}>
                               <b>{v.carName}</b>{' '}
                               <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                                 {v.carModel} {v.carPlate ? `· ${v.carPlate}` : ''}
@@ -664,10 +666,7 @@ export function AccountsPage() {
               </h3>
               <span className="card-subtitle">当前登录：{user?.displayName} (@{user?.username})</span>
             </div>
-            <form
-              onSubmit={handleChangeMyPassword}
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}
-            >
+            <form onSubmit={handleChangeMyPassword} className="form-row-grid">
               <input
                 className="input"
                 placeholder="显示名称"
@@ -704,7 +703,7 @@ export function AccountsPage() {
                   <span className="card-subtitle">管理员拥有全部权限；只读成员仅能访问被勾选的小米账号</span>
                 </div>
                 <form onSubmit={handleCreateUser} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  <div className="form-row-grid">
                     <input
                       className="input"
                       placeholder="用户名（英文/数字）"
@@ -965,7 +964,7 @@ export function AccountsPage() {
               </h3>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: 13 }}>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <label className="setting-row">
                 <span>启用行程与足迹地图渲染</span>
                 <input
                   type="checkbox"
@@ -975,7 +974,7 @@ export function AccountsPage() {
                 />
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <label className="setting-row setting-row-stack">
                 <span>地图引擎（默认免 Key 高德公开瓦片）</span>
                 <select
                   className="select"
@@ -990,7 +989,7 @@ export function AccountsPage() {
                 </select>
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <label className="setting-row">
                 <span>启用行程详情轨迹动态回放</span>
                 <input
                   type="checkbox"
@@ -1026,7 +1025,7 @@ export function AccountsPage() {
               </select>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <label className="setting-row setting-row-stack">
                 <span>家充计费模式</span>
                 <select
                   className="select"
@@ -1073,8 +1072,14 @@ export function AccountsPage() {
               {tariff.mode === 'tou' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>分时电价规则（24 小时制）</div>
+                  <div className="tou-rule-grid" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span>时段名称</span>
+                    <span>起(时)</span>
+                    <span>止(时)</span>
+                    <span>元/度</span>
+                  </div>
                   {tariff.touRules.map((rule, idx) => (
-                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 75px 75px 90px', gap: 8 }}>
+                    <div key={idx} className="tou-rule-grid">
                       <input
                         className="input"
                         disabled={!isAdmin}

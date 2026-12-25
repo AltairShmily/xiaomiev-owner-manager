@@ -239,8 +239,9 @@ export function QrBindModal({
                   src={qrUrl}
                   alt="小米账号登录二维码"
                   style={{
-                    width: 220,
-                    height: 220,
+                    width: 'min(220px, 65vw)',
+                    height: 'auto',
+                    aspectRatio: '1 / 1',
                     borderRadius: 14,
                     border: '1px solid var(--border)',
                     background: '#fff',
@@ -253,7 +254,7 @@ export function QrBindModal({
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
                 <button type="button" className="btn" onClick={onClose}>
                   取消
                 </button>

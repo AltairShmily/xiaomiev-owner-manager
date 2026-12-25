@@ -98,11 +98,10 @@ export function ChargingPage() {
           <p>记录每一次快充与家充补能过程，按峰谷分时电价自动估算费用</p>
         </div>
         <div className="page-actions">
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-muted)' }} />
+          <div className="search-box">
+            <Search size={14} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
             <input
               className="input"
-              style={{ paddingLeft: 32, width: 200 }}
               placeholder="搜索充电地点..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -189,10 +188,10 @@ export function ChargingPage() {
                     <div className="wd">{fmtWeekday(c.startTime)}</div>
                   </div>
                   <div className="timeline-card" onClick={() => setSelectedCharge(c)}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 24, flex: 1, flexWrap: 'wrap' }}>
-                      <div style={{ minWidth: 112 }}>
-                        <div style={{ fontSize: 16, fontWeight: 800 }} className="tabular">{fmtHM(startMs)}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    <div className="charge-card-body">
+                      <div className="charge-card-time">
+                        <div style={{ fontSize: 15, fontWeight: 800 }} className="tabular">{fmtHM(startMs)}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                           {fmtDurationMin(durSec / 60)}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }} className="tabular">
@@ -200,15 +199,15 @@ export function ChargingPage() {
                         </div>
                       </div>
 
-                      <div style={{ minWidth: 110 }}>
-                        <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--green)' }} className="tabular">
+                      <div className="charge-card-energy">
+                        <div style={{ fontSize: 19, fontWeight: 800, color: 'var(--green)' }} className="tabular">
                           {fmtNum(c.energy, 2)} <small style={{ fontSize: 12 }}>kWh</small>
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>充电电量</div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <svg width="44" height="44" viewBox="0 0 44 44">
+                      <div className="charge-card-ring">
+                        <svg width="42" height="42" viewBox="0 0 44 44" style={{ flexShrink: 0 }}>
                           <circle cx="22" cy="22" r="18" fill="none" stroke="var(--bg-hover)" strokeWidth="4" />
                           <circle
                             cx="22"
@@ -245,11 +244,11 @@ export function ChargingPage() {
                         </div>
                       </div>
 
-                      <div style={{ flex: 1, minWidth: 160 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>
+                      <div className="charge-card-loc">
+                        <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {c.location || (isDC ? '直流快速充电站' : '交流慢充桩')}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
                           <span className={`badge ${isDC ? 'badge-orange' : 'badge-green'}`}>
                             <Zap size={11} /> {isDC ? '快充' : '慢充'}
                           </span>
@@ -257,7 +256,7 @@ export function ChargingPage() {
                         </div>
                       </div>
 
-                      <div style={{ textAlign: 'right', minWidth: 80 }}>
+                      <div className="charge-card-cost">
                         <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }} className="tabular">
                           ¥{fmtNum(c.estimatedCost, 2)}
                         </div>

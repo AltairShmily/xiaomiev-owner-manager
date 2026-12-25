@@ -100,6 +100,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
+            <div className="topbar-brand-badge" aria-hidden="true">
+              M
+            </div>
             <div className="topbar-title">
               Xiaomi <span className="ev-accent">EV</span> Owner
             </div>
@@ -112,11 +115,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setSwitcherOpen((o) => !o)}
               >
                 <span className={`status-dot ${currentAccount?.status || 'archived'}`} />
-                <span>{currentVehicle?.carName || currentAccount?.displayName || '未绑定车辆'}</span>
+                <span className="switcher-label">
+                  {currentVehicle?.carName || currentAccount?.displayName || '未绑定车辆'}
+                </span>
                 {currentAccount && (
                   <span className="switcher-sub">· {currentAccount.displayName}</span>
                 )}
-                <ChevronDown size={15} style={{ marginLeft: 'auto', opacity: 0.6 }} />
+                <ChevronDown size={15} style={{ marginLeft: 'auto', opacity: 0.6, flexShrink: 0 }} />
               </button>
 
               {switcherOpen && (
@@ -243,17 +248,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="user-avatar">
                   {(user?.displayName || user?.username || 'U').slice(0, 1).toUpperCase()}
                 </span>
-                <span style={{ fontWeight: 600 }}>{user?.displayName || user?.username}</span>
-                <span className={`badge ${user?.role === 'admin' ? 'badge-orange' : 'badge-blue'}`}>
+                <span className="user-pill-name">{user?.displayName || user?.username}</span>
+                <span className={`badge user-pill-role ${user?.role === 'admin' ? 'badge-orange' : 'badge-blue'}`}>
                   {user?.role === 'admin' ? '管理员' : '只读'}
                 </span>
               </button>
 
               {userMenuOpen && (
-                <div className="switcher-menu" style={{ left: 'auto', right: 0, minWidth: 200 }}>
+                <div className="switcher-menu switcher-menu-right">
                   <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700 }}>{user?.displayName}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>@{user?.username}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ fontSize: 13, fontWeight: 700 }}>{user?.displayName}</span>
+                      <span className={`badge ${user?.role === 'admin' ? 'badge-orange' : 'badge-blue'}`}>
+                        {user?.role === 'admin' ? '管理员' : '只读'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>@{user?.username}</div>
                   </div>
                   <button
                     type="button"

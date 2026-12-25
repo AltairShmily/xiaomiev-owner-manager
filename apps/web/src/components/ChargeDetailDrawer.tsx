@@ -21,7 +21,7 @@ export function ChargeDetailDrawer({ charge, onClose }: ChargeDetailDrawerProps)
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" style={{ width: 'min(540px, 95vw)' }} onClick={(e) => e.stopPropagation()}>
+      <div className="drawer-panel drawer-narrow" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button type="button" className="icon-btn" onClick={onClose}>
@@ -46,22 +46,22 @@ export function ChargeDetailDrawer({ charge, onClose }: ChargeDetailDrawerProps)
             </div>
           )}
 
-          <div className="grid-3" style={{ gap: 10 }}>
+          <div className="drawer-kpi-grid">
             <div className="card card-compact">
               <div className="kpi-label">已充电量</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--green)' }} className="tabular">
-                {fmtNum(energy, 1)} <small style={{ fontSize: 12 }}>kWh</small>
+              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--green)' }} className="tabular">
+                {fmtNum(energy, 1)} <small style={{ fontSize: 11 }}>kWh</small>
               </div>
             </div>
             <div className="card card-compact">
               <div className="kpi-label">充电时长</div>
-              <div style={{ fontSize: 18, fontWeight: 800 }} className="tabular">
+              <div style={{ fontSize: 16, fontWeight: 800 }} className="tabular">
                 {fmtDurationMin(durSec / 60)}
               </div>
             </div>
             <div className="card card-compact">
               <div className="kpi-label">估算费用</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--brand)' }} className="tabular">
+              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--brand)' }} className="tabular">
                 ¥{fmtNum(charge.estimatedCost, 2)}
               </div>
             </div>

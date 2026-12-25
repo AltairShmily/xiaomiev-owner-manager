@@ -199,7 +199,7 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
 
         <div className="drawer-body">
           <MapView
-            height={260}
+            className="drawer-map"
             enableReplay
             tracks={
               trackPoints.length >= 2
@@ -221,17 +221,17 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
 
           <div className="card card-compact">
             <div className="card-title" style={{ marginBottom: 12 }}>行程概览</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-              <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                <div style={{ fontSize: 18, fontWeight: 800 }} className="tabular">{fmtNum(km, 1)} km</div>
+            <div className="drawer-kpi-grid">
+              <div style={{ padding: '10px 10px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                <div style={{ fontSize: 16, fontWeight: 800 }} className="tabular">{fmtNum(km, 1)} km</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>行驶里程</div>
               </div>
-              <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                <div style={{ fontSize: 18, fontWeight: 800 }} className="tabular">{fmtDurationMin(durationMin)}</div>
+              <div style={{ padding: '10px 10px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                <div style={{ fontSize: 16, fontWeight: 800 }} className="tabular">{fmtDurationMin(durationMin)}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>行驶时长</div>
               </div>
-              <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                <div style={{ fontSize: 18, fontWeight: 800 }} className="tabular">{fmtNum(avgSpeed, 1)} km/h</div>
+              <div style={{ padding: '10px 10px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                <div style={{ fontSize: 16, fontWeight: 800 }} className="tabular">{fmtNum(avgSpeed, 1)} km/h</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>平均速度</div>
               </div>
             </div>
@@ -256,21 +256,21 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
           <div className="card card-compact">
             <div className="card-title" style={{ marginBottom: 10 }}>行程路径</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, minWidth: 0 }}>
                   <span className="route-dot start" />
-                  <span style={{ color: 'var(--text-muted)' }}>起点</span>
-                  <b>{detail?.tripStartLocation || '—'}</b>
+                  <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>起点</span>
+                  <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{detail?.tripStartLocation || '—'}</b>
                 </span>
-                <span className="tabular" style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmtHM(detail?.tripStartTime)}</span>
+                <span className="tabular" style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>{fmtHM(detail?.tripStartTime)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, minWidth: 0 }}>
                   <span className="route-dot end" />
-                  <span style={{ color: 'var(--text-muted)' }}>终点</span>
-                  <b>{detail?.tripEndLocation || '—'}</b>
+                  <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>终点</span>
+                  <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{detail?.tripEndLocation || '—'}</b>
                 </span>
-                <span className="tabular" style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmtHM(detail?.tripEndTime)}</span>
+                <span className="tabular" style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>{fmtHM(detail?.tripEndTime)}</span>
               </div>
             </div>
           </div>
@@ -331,7 +331,8 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: 8,
+                flexWrap: 'wrap',
+                gap: 6,
                 padding: '10px 12px',
                 borderRadius: 10,
                 background: 'var(--bg-subtle)',

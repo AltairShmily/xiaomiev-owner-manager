@@ -159,26 +159,26 @@ export function FootprintPage() {
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.85fr) minmax(290px, 1fr)', gap: 16 }}>
-          <MapView height={560} tracks={mapTracks} showEndpointsOnly={mode === 'endpoints'} />
+        <div className="footprint-layout">
+          <MapView className="footprint-map" tracks={mapTracks} showEndpointsOnly={mode === 'endpoints'} />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 560, overflowY: 'auto' }}>
-            <div className="grid-2" style={{ gap: 10 }}>
+          <div className="footprint-side">
+            <div className="footprint-stat-grid">
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                 <div className="kpi-label">轨迹里程</div>
-                <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.km, 1)} km</div>
+                <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.km, 1)} km</div>
               </div>
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                 <div className="kpi-label">行驶时长</div>
-                <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtDurationMin(stats.min)}</div>
+                <div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtDurationMin(stats.min)}</div>
               </div>
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                 <div className="kpi-label">平均速度</div>
-                <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.avgSpd, 1)} km/h</div>
+                <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.avgSpd, 1)} km/h</div>
               </div>
               <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-subtle)', border: '1px solid var(--border)' }}>
                 <div className="kpi-label">最高速度</div>
-                <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.maxSpd, 0)} km/h</div>
+                <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }} className="tabular">{fmtNum(stats.maxSpd, 0)} km/h</div>
               </div>
             </div>
 

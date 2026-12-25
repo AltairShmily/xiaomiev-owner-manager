@@ -272,7 +272,7 @@ export function StatusPage() {
           <div className="card-title" style={{ marginBottom: 12 }}>
             <Wind size={16} color="var(--green)" /> 四轮胎压 (kPa)
           </div>
-          <div className="grid-2" style={{ gap: 8 }}>
+          <div className="tire-grid">
             {[
               ['左前', status.tireKpa.fl],
               ['右前', status.tireKpa.fr],

@@ -337,7 +337,7 @@ export function EfficiencyPage() {
                   基于 {extremes.total} 条行程详情计算（最高速度过滤 &lt;{extremes.speedMinKm}km 短途），点击卡片查看对应行程
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
+              <div className="extremes-grid">
                 {extremes.items.map((it) => (
                   <button
                     key={it.key}
@@ -345,18 +345,19 @@ export function EfficiencyPage() {
                     onClick={() => jumpToTrip(String(it.tripId))}
                     style={{
                       textAlign: 'left',
-                      padding: '13px 14px',
+                      padding: '12px 12px',
                       borderRadius: 12,
                       border: '1px solid var(--border)',
                       background: 'var(--bg-subtle)',
                       cursor: 'pointer',
                       color: 'var(--text-primary)',
+                      minWidth: 0,
                     }}
                   >
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{it.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, margin: '4px 0', color: 'var(--brand)' }} className="tabular">
+                    <div style={{ fontSize: 18, fontWeight: 800, margin: '4px 0', color: 'var(--brand)' }} className="tabular">
                       {typeof it.value === 'number' ? fmtNum(it.value, it.digits ?? 1) : it.value}
-                      {it.unit && <small style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 3 }}>{it.unit}</small>}
+                      {it.unit && <small style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>{it.unit}</small>}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {it.date} · {it.from || '—'} → {it.to || '—'}
@@ -390,11 +391,11 @@ export function EfficiencyPage() {
                       fontSize: 13,
                     }}
                   >
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <span className="badge badge-orange" style={{ marginRight: 8 }}>{idx + 1}</span>
                       {t.tripStartLocation} → {t.tripEndLocation}
                     </span>
-                    <b className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                    <b className="tabular" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {fmtNum(t.computedPowerKwh ?? t.totalPowerConsumption ?? t.tripEnergyConsumption, 1)} kWh
                     </b>
                   </div>
@@ -429,7 +430,7 @@ export function EfficiencyPage() {
                         {r.count} 次 · 均程 {r.avgKm} km · 均时 {r.avgMin} 分钟
                       </div>
                     </div>
-                    <b className="tabular" style={{ color: 'var(--brand)', whiteSpace: 'nowrap' }}>
+                    <b className="tabular" style={{ color: 'var(--brand)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                       {fmtNum(r.avgConsumption, 1)} kWh/100km
                     </b>
                   </div>
@@ -466,7 +467,7 @@ export function EfficiencyPage() {
           <>
             <div className="card">
               <div className="card-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <h2 className="card-title">
                     {selectedMonth.slice(0, 4)}年{selectedMonth.slice(4, 6)}月用车报告
                   </h2>
@@ -503,7 +504,7 @@ export function EfficiencyPage() {
               </div>
             </div>
 
-            <div className="grid-2" style={{ gridTemplateColumns: '1.6fr 1fr' }}>
+            <div className="monthly-split-grid">
               <div className="card">
                 <div className="card-header">
                   <h3 className="card-title">每日里程趋势 (km)</h3>
@@ -511,7 +512,7 @@ export function EfficiencyPage() {
                     单日最远 {fmtNum(currentMonthObj.dayStats?.maxTripMileage, 1)} km
                   </span>
                 </div>
-                <EChart option={monthlyDailyOption} height={270} />
+                <EChart option={monthlyDailyOption} height={250} />
               </div>
 
               <div className="card">
@@ -523,21 +524,21 @@ export function EfficiencyPage() {
                   const epct = getMonthlyEnergyPct(currentMonthObj);
                   return (
                     <>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, textAlign: 'center', marginBottom: 18 }}>
-                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#10b981' }} className="tabular">
+                      <div className="drawer-kpi-grid" style={{ textAlign: 'center', marginBottom: 16 }}>
+                        <div style={{ padding: '10px 8px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 17, fontWeight: 800, color: '#10b981' }} className="tabular">
                             {fmtNum(noa.adDurationHours, 1)}
                           </div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>智驾时长(h)</div>
                         </div>
-                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#3b82f6' }} className="tabular">
+                        <div style={{ padding: '10px 8px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 17, fontWeight: 800, color: '#3b82f6' }} className="tabular">
                             {fmtNum(noa.noaMileage, 1)}
                           </div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>NOA里程(km)</div>
                         </div>
-                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                          <div style={{ fontSize: 18, fontWeight: 800, color: '#ec4899' }} className="tabular">
+                        <div style={{ padding: '10px 8px', borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 17, fontWeight: 800, color: '#ec4899' }} className="tabular">
                             {fmtNum(noa.lccMileage, 1)}
                           </div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>LCC里程(km)</div>

@@ -17,6 +17,7 @@ export interface MapTrackItem {
 interface MapViewProps {
   tracks: MapTrackItem[];
   height?: number | string;
+  className?: string;
   showEndpointsOnly?: boolean;
   enableReplay?: boolean;
 }
@@ -27,6 +28,7 @@ const AMAP_TILE_URL =
 export function MapView({
   tracks,
   height = 380,
+  className = '',
   showEndpointsOnly = false,
   enableReplay = false,
 }: MapViewProps) {
@@ -57,7 +59,13 @@ export function MapView({
     mapRef.current = map;
     layerRef.current = layer;
 
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(containerRef.current);
+
     return () => {
+      ro.disconnect();
       if (replayTimerRef.current) window.clearInterval(replayTimerRef.current);
       map.remove();
       mapRef.current = null;
@@ -204,8 +212,8 @@ export function MapView({
 
   return (
     <div
-      className={`map-wrapper ${fullscreen ? 'fullscreen' : ''}`}
-      style={{ height: typeof height === 'number' ? `${height}px` : height }}
+      className={`map-wrapper ${className} ${fullscreen ? 'fullscreen' : ''}`.trim()}
+      style={className ? undefined : { height: typeof height === 'number' ? `${height}px` : height }}
     >
       <div ref={containerRef} className="map-canvas" />
       <div className="map-floating-bar">

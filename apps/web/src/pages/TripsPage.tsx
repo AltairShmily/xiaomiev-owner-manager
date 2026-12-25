@@ -95,11 +95,10 @@ export function TripsPage() {
               </option>
             ))}
           </select>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-muted)' }} />
+          <div className="search-box">
+            <Search size={14} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
             <input
               className="input"
-              style={{ paddingLeft: 32, width: 210 }}
               placeholder="搜索起终点地点..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -177,30 +176,34 @@ export function TripsPage() {
                     <div className="wd">{fmtWeekday(t.tripStartTime)}</div>
                   </div>
                   <div className="timeline-card" onClick={() => setSelectedTrip(t)}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 22, minWidth: 0, flex: 1, flexWrap: 'wrap' }}>
-                      <div style={{ minWidth: 104 }}>
+                    <div className="trip-card-body">
+                      <div className="trip-card-time">
                         <div style={{ fontSize: 15, fontWeight: 700 }} className="tabular">
                           {fmtHM(t.tripStartTime)} - {fmtHM(t.tripEndTime)}
                         </div>
-                        <div style={{ marginTop: 6 }}>
+                        <div style={{ marginTop: 4 }}>
                           <span className={`badge ${isLong ? 'badge-orange' : 'badge-blue'}`}>
                             {isLong ? '长途行程' : '短途行程'}
                           </span>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 180, flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                      <div className="trip-card-route">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, minWidth: 0 }}>
                           <span className="route-dot start" />
-                          <span style={{ fontWeight: 500 }}>{t.tripStartLocation || t.startLocation || '—'}</span>
+                          <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {t.tripStartLocation || t.startLocation || '—'}
+                          </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, minWidth: 0 }}>
                           <span className="route-dot end" />
-                          <span style={{ fontWeight: 500 }}>{t.tripEndLocation || t.endLocation || '—'}</span>
+                          <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {t.tripEndLocation || t.endLocation || '—'}
+                          </span>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 13, color: 'var(--text-secondary)' }} className="tabular">
+                      <div className="trip-card-meta tabular">
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <Route size={14} /> <b>{fmtNum(km, 1)}</b> km
                         </span>
@@ -213,7 +216,7 @@ export function TripsPage() {
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="trip-card-aside">
                       <MiniTrackSvg points={trackMap.get(String(t.tripId))} />
                       <ChevronRight size={16} color="var(--brand)" />
                     </div>

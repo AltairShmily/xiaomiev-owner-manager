@@ -58,7 +58,7 @@ export function LoginPage() {
             </p>
           </div>
 
-          <div style={{ marginTop: 28 }}>
+          <div className="login-visual-art" style={{ marginTop: 28 }}>
             <svg viewBox="0 0 360 110" width="100%" style={{ opacity: 0.88 }}>
               <defs>
                 <linearGradient id="carLine" x1="0" y1="0" x2="1" y2="0">
