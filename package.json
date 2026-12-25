@@ -8,7 +8,10 @@
     "dev:web": "pnpm --filter @xiaomiev/web dev",
     "build": "pnpm --filter @xiaomiev/web build && pnpm --filter @xiaomiev/server build",
     "start": "pnpm --filter @xiaomiev/server start",
-    "typecheck": "pnpm --filter @xiaomiev/server typecheck && pnpm --filter @xiaomiev/web typecheck"
+    "typecheck": "pnpm --filter @xiaomiev/server typecheck && pnpm --filter @xiaomiev/web typecheck",
+    "check:privacy": "node scripts/privacy-check.mjs --working-tree",
+    "check:privacy:history": "node scripts/privacy-check.mjs --all-history",
+    "setup:hooks": "git config core.hooksPath .githooks"
   },
   "engines": {
     "node": ">=22.0.0"

@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -e
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "⚠️  [pre-commit] 未检测到 node，跳过隐私扫描脚本。请安装 Node.js >= 22。" >&2
+  exit 0
+fi
+
+node scripts/privacy-check.mjs --staged

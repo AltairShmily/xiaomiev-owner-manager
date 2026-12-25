@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+set -e
+
+if ! command -v node >/dev/null 2>&1; then
+  exit 0
+fi
+
+node scripts/privacy-check.mjs --commit-msg "$1"

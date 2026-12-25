@@ -53,12 +53,16 @@ chmod +x deploy.sh
 
 ```bash
 pnpm install
+# 启用本地 Git 隐私防泄露钩子（拦截 deviceId / Token / 公网 IP / 敏感文件误提交）
+pnpm run setup:hooks
 # 启动 PostgreSQL 容器（仅数据库）
 docker compose up -d postgres
 # 启动后端与前端开发服务器
 DATABASE_URL="postgresql://postgres:xiaomiev_change_me@localhost:5432/xiaomiev_owner" ENABLE_DEMO_SEED=true pnpm dev:server
 pnpm dev:web
 ```
+
+> 🔒 隐私与提交安全规范（含 GitLab Push Rules / Secret Push Protection / CI 门禁与历史清理指南）：请参阅 [docs/PRIVACY_AND_GIT_SECURITY.md](docs/PRIVACY_AND_GIT_SECURITY.md)。
 
 ---
 
