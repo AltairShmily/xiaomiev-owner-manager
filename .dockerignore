@@ -1,0 +1,10 @@
+.git
+node_modules
+apps/*/node_modules
+apps/*/dist
+data
+pgdata
+logs
+.env
+.env.local
+*.log

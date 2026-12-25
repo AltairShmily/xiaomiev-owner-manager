@@ -1,0 +1,30 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+
+# Secrets, env & runtime credentials (NEVER commit!)
+.env
+.env.*
+!.env.example
+.app_secret
+*.pem
+*.key
+*.p12
+*.cookie
+xiaomi_auth.json
+*secret*
+!*secret*.example
+
+# Local runtime data, databases, exports & backups
+data/
+pgdata/
+logs/
+backups/
+*.log
+*.sql
+*.dump
+*backup*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
