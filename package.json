@@ -1,0 +1,16 @@
+{
+  "name": "xiaomiev-owner-manager",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev:server": "pnpm --filter @xiaomiev/server dev",
+    "dev:web": "pnpm --filter @xiaomiev/web dev",
+    "build": "pnpm --filter @xiaomiev/web build && pnpm --filter @xiaomiev/server build",
+    "start": "pnpm --filter @xiaomiev/server start",
+    "typecheck": "pnpm --filter @xiaomiev/server typecheck && pnpm --filter @xiaomiev/web typecheck"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
