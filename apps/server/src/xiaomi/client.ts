@@ -7,6 +7,8 @@ import {
   APP_PACKAGE,
   UA_HTTP,
   UA_PASSPORT,
+  SIMULATED_DEVICE_MODEL,
+  SIMULATED_DEVICE_OS_VERSION,
   CAR_VIEW_LIST,
   REFRESH_IIDS,
 } from './constants.js';
@@ -24,10 +26,20 @@ export interface XiaomiAuthPayload {
   mobileId: string;
 }
 
+export interface XiaomiDeviceItem {
+  deviceId: string;
+  modelName: string;
+  deviceName: string;
+  isBrowser: boolean;
+  raw?: Record<string, unknown>;
+}
+
 export class XiaomiAuthExpiredError extends Error {
-  constructor(message = '小米登录态失效，请重新扫码绑定') {
+  code?: number;
+  constructor(message = '小米登录态失效，请重新扫码绑定', code?: number) {
     super(message);
     this.name = 'XiaomiAuthExpiredError';
+    this.code = code;
   }
 }
 
@@ -50,19 +62,83 @@ export function collectCookies(headers: Headers): Record<string, string> {
       const first = part.split(';')[0]?.trim() || '';
       const idx = first.indexOf('=');
       if (idx > 0) {
-        out[first.slice(0, idx).trim()] = first.slice(idx + 1).trim();
+        const k = first.slice(0, idx).trim();
+        let v = first.slice(idx + 1).trim();
+        if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) {
+          v = v.slice(1, -1);
+        }
+        out[k] = v;
       }
     }
   }
   return out;
 }
 
-function passportHeaders(deviceId: string): Record<string, string> {
+function passportHeaders(cookieStr: string): Record<string, string> {
   return {
     'User-Agent': UA_PASSPORT,
     'Content-Type': 'application/x-www-form-urlencoded',
-    Cookie: `deviceId=${deviceId}`,
+    Cookie: cookieStr,
   };
+}
+
+// 逐跳跟踪 Passport STS 重定向，避免 Node fetch 自动跳转时丢失中间 Set-Cookie
+async function fetchLocationWithCookies(
+  startUrl: string,
+  baseCookie: string
+): Promise<Record<string, string>> {
+  const jar: Record<string, string> = {};
+  let currentUrl = startUrl;
+  let cookieHeader = baseCookie;
+
+  for (let hop = 0; hop < 6; hop++) {
+    const resp = await fetchWithRetry(currentUrl, {
+      headers: passportHeaders(cookieHeader),
+      redirect: 'manual',
+    });
+    const received = collectCookies(resp.headers);
+    Object.assign(jar, received);
+
+    const loc = resp.headers.get('location');
+    if (resp.status >= 300 && resp.status < 400 && loc) {
+      currentUrl = new URL(loc, currentUrl).toString();
+      const merged = [
+        baseCookie,
+        ...Object.entries(jar).map(([k, v]) => `${k}=${v}`),
+      ]
+        .filter(Boolean)
+        .join('; ');
+      cookieHeader = merged;
+      continue;
+    }
+    break;
+  }
+  return jar;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  attempts = 3,
+  timeoutMs = 20000
+): Promise<Response> {
+  let lastErr: unknown;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts) {
+        await sleep(500 * i);
+      }
+    }
+  }
+  throw lastErr;
 }
 
 export async function qrInit(customDeviceId?: string): Promise<{
@@ -85,9 +161,10 @@ export async function qrInit(customDeviceId?: string): Promise<{
     _dc: String(Date.now()),
   });
 
-  const resp = await fetch(`https://account.xiaomi.com/longPolling/loginUrl?${params}`, {
-    headers: passportHeaders(deviceId),
-  });
+  const resp = await fetchWithRetry(
+    `https://account.xiaomi.com/longPolling/loginUrl?${params}`,
+    { headers: passportHeaders(`deviceId=${deviceId}`) }
+  );
   if (!resp.ok) throw new Error(`生成小米二维码失败 (HTTP ${resp.status})`);
   const data = parseXiaomiJson<{
     qr?: string;
@@ -110,7 +187,7 @@ export async function qrPoll(
   deviceId: string
 ): Promise<{ scanned: false } | { scanned: true; auth: XiaomiAuthPayload }> {
   const resp = await fetch(lpUrl, {
-    headers: passportHeaders(deviceId),
+    headers: passportHeaders(`deviceId=${deviceId}`),
     signal: AbortSignal.timeout(35000),
   });
   if (resp.status !== 200) return { scanned: false };
@@ -124,11 +201,7 @@ export async function qrPoll(
   }>(await resp.text());
   if (!data.location) return { scanned: false };
 
-  const locResp = await fetch(data.location, {
-    headers: passportHeaders(deviceId),
-    redirect: 'manual',
-  });
-  const cookies = collectCookies(locResp.headers);
+  const cookies = await fetchLocationWithCookies(data.location, `deviceId=${deviceId}`);
   const serviceToken = cookies[`${SID}_serviceToken`] || cookies.serviceToken || '';
   const cUserId = cookies.cUserId || data.cUserId || '';
 
@@ -139,19 +212,63 @@ export async function qrPoll(
     serviceToken,
     cUserId,
     xiaomiUserId: cUserId,
-    ph: cookies[`${SID}_ph`] || '',
-    slh: cookies[`${SID}_slh`] || '',
+    ph: cookies[`${SID}_ph`] || cookies.ph || '',
+    slh: cookies[`${SID}_slh`] || cookies.slh || '',
     deviceId,
     mobileId: crypto.randomUUID(),
   };
 
-  if (!auth.serviceToken) {
-    throw new Error('扫码成功但未获取到 serviceToken，请检查设备授权后重试');
+  if (!auth.serviceToken && !auth.passToken) {
+    throw new Error('扫码成功但未获取到有效凭据，请重试');
   }
   return { scanned: true, auth };
 }
 
+// 获取小米账号下已登录设备列表，供用户选择当前登录小米汽车 App 的真实手机 deviceId
+export async function getDeviceList(auth: XiaomiAuthPayload): Promise<XiaomiDeviceItem[]> {
+  if (!auth.passToken || !auth.userId) {
+    throw new Error('缺少 passToken 或 userId，无法获取设备列表，请重新扫码');
+  }
+  const params = new URLSearchParams({
+    userId: auth.userId,
+    page: '1',
+    pageSize: '30',
+    _locale: 'zh_CN',
+  });
+  const cookie = `passToken=${auth.passToken}; userId=${auth.userId}; deviceId=${auth.deviceId || ''}`;
+  const resp = await fetchWithRetry(
+    `https://account.xiaomi.com/v3/device/user/list?${params}`,
+    { headers: { 'User-Agent': UA_PASSPORT, Cookie: cookie } }
+  );
+  if (!resp.ok) throw new Error(`获取设备列表失败 (HTTP ${resp.status})`);
+
+  const parsed = parseXiaomiJson<{
+    code?: number;
+    description?: string;
+    data?: { records?: Array<Record<string, unknown>> };
+  }>(await resp.text());
+  if (parsed.code !== 0) {
+    throw new Error(`获取设备列表失败 (code=${parsed.code ?? 'unknown'}): ${parsed.description || '请重新扫码'}`);
+  }
+
+  const records = Array.isArray(parsed.data?.records) ? parsed.data.records : [];
+  const mapped: XiaomiDeviceItem[] = records
+    .filter((r) => typeof r.deviceId === 'string' && r.deviceId.length > 0)
+    .map((r) => {
+      const did = String(r.deviceId);
+      const modelName = String(r.modelName || r.deviceName || r.model || did);
+      const deviceName = String(r.deviceName || modelName);
+      const isBrowser = did.startsWith('wb_') || /浏览器|Chrome|Firefox|Safari|Edge/i.test(modelName);
+      return { deviceId: did, modelName, deviceName, isBrowser };
+    });
+
+  // 手机/实体设备排在前面，浏览器排在后面
+  mapped.sort((a, b) => Number(a.isBrowser) - Number(b.isBrowser));
+  return mapped;
+}
+
 export async function refreshAuth(auth: XiaomiAuthPayload): Promise<XiaomiAuthPayload> {
+  if (!auth.passToken) throw new Error('缺少 passToken，无法续期');
   const params = new URLSearchParams({
     _json: 'true',
     appName: APP_PACKAGE,
@@ -159,7 +276,7 @@ export async function refreshAuth(auth: XiaomiAuthPayload): Promise<XiaomiAuthPa
     _locale: 'zh_CN',
   });
   const cookie = `passToken=${auth.passToken}; userId=${auth.userId || ''}; deviceId=${auth.deviceId || ''}`;
-  const resp = await fetch(`${ACCOUNT_BASE}/serviceLogin?${params}`, {
+  const resp = await fetchWithRetry(`${ACCOUNT_BASE}/serviceLogin?${params}`, {
     headers: { 'User-Agent': UA_PASSPORT, Cookie: cookie },
   });
   const data = parseXiaomiJson<{
@@ -174,22 +291,23 @@ export async function refreshAuth(auth: XiaomiAuthPayload): Promise<XiaomiAuthPa
     throw new Error(`passToken 续期失败 (code=${data.code ?? 'unknown'})`);
   }
 
-  const locResp = await fetch(data.location, {
-    headers: { 'User-Agent': UA_PASSPORT, Cookie: cookie },
-    redirect: 'manual',
-  });
-  const cookies = collectCookies(locResp.headers);
-  const stableCUserId = auth.xiaomiUserId || auth.cUserId || cookies.cUserId || data.cUserId || '';
+  const cookies = await fetchLocationWithCookies(data.location, cookie);
+  const stableCUserId =
+    auth.xiaomiUserId || auth.cUserId || cookies.cUserId || data.cUserId || '';
+  const newServiceToken = cookies[`${SID}_serviceToken`] || cookies.serviceToken || '';
+  if (!newServiceToken) {
+    throw new Error('续期未返回新的 serviceToken');
+  }
 
   return {
     ...auth,
     passToken: data.passToken || cookies.passToken || auth.passToken,
-    serviceToken: cookies[`${SID}_serviceToken`] || cookies.serviceToken || auth.serviceToken,
+    serviceToken: newServiceToken,
     ssecurity: data.ssecurity || auth.ssecurity,
     cUserId: stableCUserId,
     xiaomiUserId: stableCUserId,
-    ph: cookies[`${SID}_ph`] || auth.ph,
-    slh: cookies[`${SID}_slh`] || auth.slh,
+    ph: cookies[`${SID}_ph`] || cookies.ph || auth.ph,
+    slh: cookies[`${SID}_slh`] || cookies.slh || auth.slh,
   };
 }
 
@@ -202,21 +320,65 @@ export async function icccCall<T = Record<string, unknown>>(
   const cUserId = auth.xiaomiUserId || auth.cUserId;
   if (!cUserId) throw new XiaomiAuthExpiredError('缺少 cUserId，请重新扫码绑定');
 
-  const resp = await fetch(`${ICCC_BASE}${path}`, {
+  const cookieParts = [
+    `serviceToken=${auth.serviceToken}`,
+    `cUserId=${cUserId}`,
+    auth.ph ? `ph=${auth.ph}` : '',
+    auth.slh ? `slh=${auth.slh}` : '',
+    auth.ssecurity ? `ssecurity=${auth.ssecurity}` : '',
+  ].filter(Boolean);
+
+  const resp = await fetchWithRetry(`${ICCC_BASE}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json; charset=UTF-8',
+      Accept: 'application/json, text/plain, */*',
+      'Accept-Language': 'zh-CN',
       'User-Agent': UA_HTTP,
-      Cookie: `serviceToken=${auth.serviceToken};cUserId=${cUserId}`,
+      'request-source': 'app',
+      mobileid: auth.mobileId || crypto.randomUUID(),
+      deviceostype: 'android',
+      devicevendor: 'Xiaomi',
+      devicemodel: SIMULATED_DEVICE_MODEL,
+      deviceosversion: SIMULATED_DEVICE_OS_VERSION,
+      androidsdkversion: '36',
+      deviceappversion: '2.3.25',
+      deviceappversionname: '2.3.25',
+      deviceappversioncode: '26040914',
+      devicereleasechannel: '1',
+      devicepackagetype: '1',
+      Cookie: cookieParts.join('; '),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(25000),
   });
 
-  if (resp.status === 401) throw new XiaomiAuthExpiredError('小米登录态已过期 (HTTP 401)');
-  if (!resp.ok) throw new Error(`ICCC ${path} HTTP ${resp.status}`);
-  const parsed = (await resp.json()) as { code?: number; message?: string; data?: T };
-  if (parsed?.code === 401) throw new XiaomiAuthExpiredError('小米登录态失效 (code 401)，请重新扫码');
+  const text = await resp.text();
+  let parsed: { code?: number; message?: string; desc?: string; data?: T } | null = null;
+  try {
+    parsed = JSON.parse(text) as { code?: number; message?: string; desc?: string; data?: T };
+  } catch {
+    parsed = null;
+  }
+
+  if (resp.status === 401 || parsed?.code === 401 || parsed?.code === 1003) {
+    const code = parsed?.code ?? 401;
+    const rawMsg = parsed?.message || parsed?.desc || '';
+    if (code === 1003 || rawMsg.includes('其他设备上登录')) {
+      throw new XiaomiAuthExpiredError(
+        '设备会话冲突 (code=1003)：当前 deviceId 与小米汽车 App 不一致，请点击「选择设备」绑定你正在使用小米汽车 App 的手机设备',
+        1003
+      );
+    }
+    throw new XiaomiAuthExpiredError(
+      `小米登录态已过期 (HTTP ${resp.status}${rawMsg ? ` · ${rawMsg}` : ''})，请点击「选择设备」或「重新扫码」`,
+      code
+    );
+  }
+
+  if (!resp.ok) {
+    throw new Error(`ICCC ${path} HTTP ${resp.status}${parsed?.message ? `: ${parsed.message}` : ''}`);
+  }
+  if (!parsed) throw new Error(`ICCC ${path} 返回非 JSON 响应`);
   return parsed;
 }
 

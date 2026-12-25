@@ -4,8 +4,8 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db, pool } from '../db/index.js';
 import { syncLogs, vehicles, xiaomiAccounts } from '../db/schema.js';
 import { config } from '../config.js';
-import { encryptJson } from '../crypto.js';
-import { qrInit, qrPoll } from '../xiaomi/client.js';
+import { decryptJson, encryptJson } from '../crypto.js';
+import { getDeviceList, qrInit, qrPoll, refreshAuth, type XiaomiAuthPayload } from '../xiaomi/client.js';
 import {
   checkAccountAccess,
   getAccessibleAccountIds,
@@ -24,6 +24,7 @@ export const accountRoutes = new Hono();
 interface QrSessionEntry {
   lp: string;
   deviceId: string;
+  customDeviceProvided: boolean;
   displayName: string;
   rebindAccountId?: string;
   exp: number;
@@ -144,6 +145,7 @@ accountRoutes.post('/qr-init', async (c) => {
   qrSessions.set(sessionId, {
     lp: q.lp,
     deviceId: q.deviceId,
+    customDeviceProvided: Boolean(customDeviceId),
     displayName,
     rebindAccountId,
     exp: Date.now() + q.timeout * 1000,
@@ -215,12 +217,85 @@ accountRoutes.post('/qr-poll', async (c) => {
     });
   }
 
-  // 绑定成功后立即在后台启动首次同步
-  syncAccount(accountId, 'manual').catch((err) => {
-    console.warn('[qr-poll] 首次自动同步失败:', err instanceof Error ? err.message : err);
+  // 拉取账号下的真实设备列表，供前端第二步选择当前登录小米汽车 App 的手机 deviceId
+  let devices: Awaited<ReturnType<typeof getDeviceList>> = [];
+  try {
+    devices = await getDeviceList(res.auth);
+  } catch (err) {
+    console.warn('[qr-poll] 获取设备列表失败:', err instanceof Error ? err.message : err);
+  }
+
+  // 仅当用户扫码前已手动指定真实 deviceId 或未获取到设备列表时，才直接启动同步；否则等待用户选定手机设备后再刷新 serviceToken 并同步
+  if (session.customDeviceProvided || devices.length === 0) {
+    syncAccount(accountId, 'manual').catch((err) => {
+      console.warn('[qr-poll] 首次自动同步失败:', err instanceof Error ? err.message : err);
+    });
+  }
+
+  return c.json({
+    scanned: true,
+    accountId,
+    xiaomiUid: res.auth.userId,
+    needsDeviceSelection: !session.customDeviceProvided && devices.length > 0,
+    devices,
+  });
+});
+
+// 获取已有小米账号下的设备列表（使用已保存的 passToken，无需重新扫码）
+accountRoutes.get('/:id/devices', async (c) => {
+  const user = await resolveAuthUser(c);
+  if (!user) return c.json({ error: '未登录' }, 401);
+  if (user.role !== 'admin') return c.json({ error: '仅管理员可查询设备列表' }, 403);
+
+  const id = c.req.param('id');
+  const [acct] = await db.select().from(xiaomiAccounts).where(eq(xiaomiAccounts.id, id)).limit(1);
+  if (!acct) return c.json({ error: '账号不存在' }, 404);
+  if (!acct.authCipher || acct.isDemo) return c.json({ error: '该账号未保存有效小米凭据' }, 400);
+
+  const auth = decryptJson<XiaomiAuthPayload>(acct.authCipher, config.appSecret);
+  const devices = await getDeviceList(auth);
+  return c.json({ currentDeviceId: auth.deviceId, devices });
+});
+
+// 为指定小米账号绑定真实手机 deviceId，并基于 passToken 立刻刷新匹配的 serviceToken 后启动同步
+accountRoutes.post('/:id/select-device', async (c) => {
+  const user = await resolveAuthUser(c);
+  if (!user) return c.json({ error: '未登录' }, 401);
+  if (user.role !== 'admin') return c.json({ error: '仅管理员可配置设备' }, 403);
+
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const nextDeviceId = String(body.deviceId || '').trim();
+  if (!nextDeviceId) return c.json({ error: '请输入或选择一个有效的 deviceId' }, 400);
+
+  const [acct] = await db.select().from(xiaomiAccounts).where(eq(xiaomiAccounts.id, id)).limit(1);
+  if (!acct) return c.json({ error: '账号不存在' }, 404);
+  if (!acct.authCipher || acct.isDemo) return c.json({ error: '该账号未保存有效小米凭据' }, 400);
+
+  const prevAuth = decryptJson<XiaomiAuthPayload>(acct.authCipher, config.appSecret);
+  const nextAuthBase: XiaomiAuthPayload = { ...prevAuth, deviceId: nextDeviceId };
+  const refreshed = await refreshAuth(nextAuthBase);
+
+  const now = new Date();
+  await db
+    .update(xiaomiAccounts)
+    .set({
+      deviceId: nextDeviceId,
+      cUserId: refreshed.xiaomiUserId || refreshed.cUserId || acct.cUserId,
+      authCipher: encryptJson(refreshed, config.appSecret),
+      status: 'active',
+      syncEnabled: true,
+      lastError: null,
+      updatedAt: now,
+    })
+    .where(eq(xiaomiAccounts.id, id));
+
+  // 使用刚用真实 deviceId 换取的 serviceToken 立刻同步车辆与历史数据
+  syncAccount(id, 'manual').catch((err) => {
+    console.warn('[select-device] 绑定设备后自动同步失败:', err instanceof Error ? err.message : err);
   });
 
-  return c.json({ scanned: true, accountId, xiaomiUid: res.auth.userId });
+  return c.json({ ok: true, deviceId: nextDeviceId, message: '设备已绑定并刷新登录态，正在后台同步车辆数据' });
 });
 
 // 演示数据生成与清除

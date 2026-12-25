@@ -14,6 +14,7 @@ import {
   KeyRound,
   CheckCircle2,
   FileText,
+  Smartphone,
 } from 'lucide-react';
 import { apiRequest, type TariffConfig } from '../api/client';
 import { useApp } from '../context/AppContext';
@@ -49,6 +50,11 @@ export function AccountsPage() {
   const [tab, setTab] = useState<TabKey>('xiaomi');
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [rebindTarget, setRebindTarget] = useState<{
+    id: string;
+    displayName: string;
+    deviceId?: string | null;
+  } | null>(null);
+  const [deviceOnlyTarget, setDeviceOnlyTarget] = useState<{
     id: string;
     displayName: string;
     deviceId?: string | null;
@@ -527,11 +533,25 @@ export function AccountsPage() {
                           >
                             <RefreshCw size={13} /> {acct.syncing ? '同步中...' : '立即同步'}
                           </button>
+                          {!acct.isDemo && acct.status !== 'archived' && (
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${acct.status === 'expired' ? 'btn-primary' : ''}`}
+                              onClick={() => {
+                                setRebindTarget(null);
+                                setDeviceOnlyTarget({ id: acct.id, displayName: acct.displayName, deviceId: acct.deviceId });
+                                setQrModalOpen(true);
+                              }}
+                            >
+                              <Smartphone size={13} /> 选择设备
+                            </button>
+                          )}
                           {!acct.isDemo && (
                             <button
                               type="button"
                               className="btn btn-sm"
                               onClick={() => {
+                                setDeviceOnlyTarget(null);
                                 setRebindTarget({ id: acct.id, displayName: acct.displayName, deviceId: acct.deviceId });
                                 setQrModalOpen(true);
                               }}
@@ -1123,7 +1143,12 @@ export function AccountsPage() {
       <QrBindModal
         open={qrModalOpen}
         rebindAccount={rebindTarget}
-        onClose={() => setQrModalOpen(false)}
+        deviceOnlyAccount={deviceOnlyTarget}
+        onClose={() => {
+          setQrModalOpen(false);
+          setDeviceOnlyTarget(null);
+          setRebindTarget(null);
+        }}
         onSuccess={() => void refreshAll()}
       />
     </>
