@@ -215,20 +215,22 @@ async function seedSingleDemoAccount(opts: {
         commonStats: { monthMileage: monthKm, availDays },
         dayStats: { dayMileages, maxTripMileage: maxTrip },
         energyStats: {
-          avgEnergyConsumption: avgEff,
-          bestEnergyConsumption: Math.round((avgEff - 2.1) * 10) / 10,
-          totalEnergyConsumption: totalKwh,
-          drivePercent: 82,
-          acPercent: 9,
-          devicePercent: 5,
-          otherPercent: 4,
+          avgEnergyConsumption: String(avgEff),
+          bestEnergyConsumption: String(Math.round((avgEff - 2.1) * 10) / 10),
+          totalEnergyConsumption: String(totalKwh),
+          drivingEnergyPercent: '82',
+          tempCtrlEnergyPercent: '9',
+          deviceEnergyPercent: '5',
+          otherEnergyPercent: '4',
         },
-        adStats: {
-          noaMileage: noaKm,
-          lccMileage: lccKm,
-          adDurationHours: Math.round((noaKm / 54) * 10) / 10,
-          apaCount: 8 + (m % 9),
-          avpCount: 2 + (m % 5),
+        noaStats: {
+          adMileage: String(Math.round((noaKm + lccKm) * 10) / 10),
+          hnoaMileage: String(noaKm),
+          cnoaMileage: '0.0',
+          basicPilotMileage: String(lccKm),
+          adDuration: Math.round((noaKm / 54) * 3600000),
+          apaCnt: 8 + (m % 9),
+          avpCnt: 2 + (m % 5),
         },
       },
       ym,
@@ -248,24 +250,28 @@ async function seedSingleDemoAccount(opts: {
 
   // 2. 车辆总览 dataPage & 停车位
   const realTotalMileage = Math.max(opts.totalMileage, Math.round((sumHistKm + 426) * 10) / 10);
+  const adRatio = opts.seedOffset === 1 ? 70.1 : 64.8;
+  const adKmTotal = Math.round((realTotalMileage * adRatio) / 100);
   await saveRawRecord(
     opts.accountId,
     opts.vid,
     'trip/dataPage',
     {
       stat: {
-        carBindDays: opts.bindDays,
-        totalMileage: realTotalMileage,
+        carBindDays: String(opts.bindDays),
+        totalMileage: String(realTotalMileage),
         carModel: opts.carModel,
       },
       energyStat: {
-        avyEnergyConsumption: opts.seedOffset === 1 ? 14.2 : 15.6,
+        avyEnergyConsumption: String(opts.seedOffset === 1 ? 14.2 : 15.6),
         title: '能效领跑者',
         rank: opts.seedOffset === 1 ? '前 12%' : '前 18%',
       },
       noaStat: {
-        adMileagePercent: opts.seedOffset === 1 ? 70.1 : 64.8,
-        adMileage: Math.round(realTotalMileage * (opts.seedOffset === 1 ? 0.701 : 0.648)),
+        adMileagePercent: String(adRatio),
+        adMileage: String(adKmTotal),
+        humanMileage: String(Math.max(0, Math.round(realTotalMileage - adKmTotal))),
+        humanMileagePercent: String(Math.round((100 - adRatio) * 10) / 10),
       },
     },
     'summary'
@@ -374,8 +380,11 @@ async function seedSingleDemoAccount(opts: {
       tripEndLatitude: toPlace.coord[1],
       tripStartLocation: fromPlace.name,
       tripEndLocation: toPlace.name,
-      tripEnergyConsumption: energyKwh,
+      totalPowerConsumption: String(energyKwh),
+      tripEnergyConsumption: String(effPer100),
+      idlePowerConsumption: String(Math.round((0.1 + (i % 3) * 0.1) * 10) / 10),
       noaMileage: noaMeters,
+      noaMileagePercent: Math.round(noaRatio * 100),
       drivingPerformance: [
         { item: '安全', score: 86 + ((i * 3) % 13) },
         { item: '节能', score: 80 + ((i * 5) % 18) },

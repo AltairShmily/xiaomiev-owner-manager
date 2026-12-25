@@ -93,7 +93,11 @@ export function FootprintPage() {
       km += dKm;
       min += Number(d.drivingDuration || 0) / 60000;
       maxSpd = Math.max(maxSpd, Number(d.maxSpeed || 0));
-      totalKwh += Number(d.tripEnergyConsumption || 0);
+      const pKwh =
+        d.totalPowerConsumption != null && d.totalPowerConsumption !== ''
+          ? Number(d.totalPowerConsumption)
+          : (Number(d.tripEnergyConsumption || 0) * dKm) / 100;
+      totalKwh += Number.isFinite(pKwh) ? pKwh : 0;
       if (!longest || dKm > Number(longest.drivingMileage || 0) / 1000) longest = d;
       for (const p of [d.tripStartLocation, d.tripEndLocation]) {
         if (p) placeCounts.set(p, (placeCounts.get(p) || 0) + 1);

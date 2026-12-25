@@ -277,6 +277,38 @@ export async function getVehicleViews(accountId: string, requestedVid?: string) 
   const ms30 = nowMs - 30 * 86400000;
   const ms60 = nowMs - 60 * 86400000;
 
+  const getTripKwh = (t: Record<string, unknown>): number => {
+    const tp = Number(t.totalPowerConsumption);
+    if (t.totalPowerConsumption != null && t.totalPowerConsumption !== '' && Number.isFinite(tp) && tp >= 0) {
+      return tp;
+    }
+    const dKm = Number(t.drivingMileage || 0) / 1000;
+    const per100 = Number(t.tripEnergyConsumption);
+    if (dKm > 0 && Number.isFinite(per100) && per100 > 0) {
+      return Math.round(((per100 * dKm) / 100) * 100) / 100;
+    }
+    return 0;
+  };
+
+  const getTripEffPer100 = (t: Record<string, unknown>): number => {
+    const per100 = Number(t.tripEnergyConsumption);
+    if (t.tripEnergyConsumption != null && t.tripEnergyConsumption !== '' && Number.isFinite(per100) && per100 > 0) {
+      return per100;
+    }
+    const dKm = Number(t.drivingMileage || 0) / 1000;
+    const kwh = getTripKwh(t);
+    return dKm > 0.3 && kwh > 0 ? Math.round((kwh / dKm) * 1000) / 10 : 0;
+  };
+
+  const getTripNoaKm = (t: Record<string, unknown>): number => {
+    const raw = t.noaMileage;
+    if (raw == null || raw === '') return 0;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const tripKm = Number(t.drivingMileage || 0) / 1000;
+    return tripKm > 0 && n > tripKm * 2 ? n / 1000 : n;
+  };
+
   const summarizeTrips = (list: Record<string, unknown>[]) => {
     let km = 0;
     let min = 0;
@@ -293,8 +325,9 @@ export async function getVehicleViews(accountId: string, requestedVid?: string) 
     for (const t of list) {
       const dKm = Number(t.drivingMileage || 0) / 1000;
       const dMin = Number(t.drivingDuration || 0) / 60000;
-      const eKwh = Number(t.tripEnergyConsumption || 0);
-      const nKm = Number(t.noaMileage || 0) / 1000;
+      const eKwh = getTripKwh(t);
+      const eff = getTripEffPer100(t);
+      const nKm = getTripNoaKm(t);
       const spd = Number(t.maxSpeed || 0);
       km += dKm;
       min += dMin;
@@ -308,8 +341,7 @@ export async function getVehicleViews(accountId: string, requestedVid?: string) 
         if (h >= 6 && h < 18) dayMin += dMin;
         else nightMin += dMin;
       }
-      if (dKm > 0.5 && eKwh > 0) {
-        const eff = (eKwh / dKm) * 100; // kWh/100km
+      if (dKm > 0.5 && eff > 0) {
         if (eff <= 15) lowCnt++;
         else if (eff <= 20) midCnt++;
         else highCnt++;
@@ -384,7 +416,7 @@ export async function getVehicleViews(accountId: string, requestedVid?: string) 
     const ms = parseTimeMs(t.tripStartTime);
     const dKm = Number(t.drivingMileage || 0) / 1000;
     const dMin = Number(t.drivingDuration || 0) / 60000;
-    const eKwh = Number(t.tripEnergyConsumption || 0);
+    const eKwh = getTripKwh(t);
     if (ms != null) {
       hourlyCounts[cstHour(ms)]++;
       weekdayCounts[cstWeekday(ms)]++;
@@ -441,16 +473,16 @@ export async function getVehicleViews(accountId: string, requestedVid?: string) 
     }));
 
   const topEnergyTrips = trips
-    .filter((t) => Number(t.tripEnergyConsumption || 0) > 0)
-    .slice()
-    .sort((a, b) => Number(b.tripEnergyConsumption || 0) - Number(a.tripEnergyConsumption || 0))
+    .map((t) => ({ ...t, computedPowerKwh: getTripKwh(t), computedEffPer100: getTripEffPer100(t) }))
+    .filter((t) => t.computedPowerKwh > 0)
+    .sort((a, b) => b.computedPowerKwh - a.computedPowerKwh)
     .slice(0, 6);
 
   const topAvgConsumptionTrips = trips
-    .filter((t) => Number(t.drivingMileage || 0) >= 1500 && Number(t.tripEnergyConsumption || 0) > 0)
+    .filter((t) => Number(t.drivingMileage || 0) >= 1500 && getTripEffPer100(t) > 0)
     .map((t) => ({
       ...t,
-      avgEff: Math.round((Number(t.tripEnergyConsumption) / (Number(t.drivingMileage) / 1000)) * 1000) / 10,
+      avgEff: getTripEffPer100(t),
     }))
     .sort((a, b) => b.avgEff - a.avgEff)
     .slice(0, 6);
@@ -593,8 +625,13 @@ export async function getGeoData(accountId: string, vid: string, tripId?: string
         tripEndLatitude: coord(d.tripEndLatitude),
         tripStartLocation: d.tripStartLocation,
         tripEndLocation: d.tripEndLocation,
+        totalPowerConsumption: d.totalPowerConsumption,
+        idlePowerConsumption: d.idlePowerConsumption,
         tripEnergyConsumption: d.tripEnergyConsumption,
         noaMileage: d.noaMileage,
+        noaMileagePercent: d.noaMileagePercent,
+        lccAccMileage: d.lccAccMileage,
+        lccAccMileagePercent: d.lccAccMileagePercent,
         drivingPerformance: d.drivingPerformance,
         energyPerformance: d.energyPerformance,
       };

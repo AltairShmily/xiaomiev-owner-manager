@@ -33,13 +33,18 @@ export function ConsolePage() {
   const isCharging = vehicle?.vehicleState === 'charging' || showChargeView;
 
   const noaPercent = Number(summary?.noaStat?.adMileagePercent || 0);
-  const manualPercent = Math.max(0, Math.round((100 - noaPercent) * 10) / 10);
+  const manualPercent =
+    summary?.noaStat?.humanMileagePercent != null && summary.noaStat.humanMileagePercent !== ''
+      ? Number(summary.noaStat.humanMileagePercent)
+      : Math.max(0, Math.round((100 - noaPercent) * 10) / 10);
   const totalMileage = status.totalMileage ?? summary?.stat?.totalMileage ?? null;
   const noaKm = summary?.noaStat?.adMileage ?? (analytics?.last30?.noaKm || 0);
   const manualKm =
-    totalMileage != null && noaKm != null
-      ? Math.max(0, Math.round(Number(totalMileage) - Number(noaKm)))
-      : Math.max(0, Math.round((analytics?.last30?.km || 0) - (analytics?.last30?.noaKm || 0)));
+    summary?.noaStat?.humanMileage != null && summary.noaStat.humanMileage !== ''
+      ? Number(summary.noaStat.humanMileage)
+      : totalMileage != null && noaKm != null
+        ? Math.max(0, Math.round(Number(totalMileage) - Number(noaKm)))
+        : Math.max(0, Math.round((analytics?.last30?.km || 0) - (analytics?.last30?.noaKm || 0)));
 
   const drivingModeOption = useMemo(
     () => ({

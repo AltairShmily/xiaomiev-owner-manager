@@ -181,13 +181,39 @@ export function EfficiencyPage() {
     };
   }, [currentMonthObj, axisColor, splitColor]);
 
+  const getMonthlyNoa = (m: any) => {
+    const ns = m?.noaStats || {};
+    const legacy = m?.adStats || {};
+    const adDurationHours =
+      ns.adDuration != null
+        ? Math.round((Number(ns.adDuration) / 3600000) * 10) / 10
+        : legacy.adDurationHours ?? 0;
+    const hnoa = Number(ns.hnoaMileage || 0);
+    const cnoa = Number(ns.cnoaMileage || 0);
+    const noaMileage = hnoa + cnoa > 0 ? hnoa + cnoa : Number(ns.adMileage ?? legacy.noaMileage ?? 0);
+    const lccMileage = Number(ns.basicPilotMileage ?? legacy.lccMileage ?? 0);
+    const apaCount = Number(ns.apaCnt ?? legacy.apaCount ?? 0);
+    const avpCount = Number(ns.avpCnt ?? legacy.avpCount ?? 0);
+    return { adDurationHours, noaMileage, lccMileage, apaCount, avpCount };
+  };
+
+  const getMonthlyEnergyPct = (m: any) => {
+    const es = m?.energyStats || {};
+    return {
+      drive: Number(es.drivingEnergyPercent ?? es.drivePercent ?? 0),
+      ac: Number(es.tempCtrlEnergyPercent ?? es.acPercent ?? 0),
+      device: Number(es.deviceEnergyPercent ?? es.devicePercent ?? 0),
+      other: Number(es.otherEnergyPercent ?? es.otherPercent ?? 0),
+    };
+  };
+
   const copyMonthlyReport = () => {
     if (!currentMonthObj) return;
     const cs = currentMonthObj.commonStats || {};
     const es = currentMonthObj.energyStats || {};
-    const ad = currentMonthObj.adStats || {};
+    const noa = getMonthlyNoa(currentMonthObj);
     const ym = String(currentMonthObj.month || currentMonthObj.key);
-    const txt = `📊 ${ym.slice(0, 4)}年${ym.slice(4, 6)}月 小米汽车月度报告\n🚗 行驶里程：${fmtNum(cs.monthMileage, 1)} km（活跃 ${cs.availDays || 0} 天）\n⚡ 总耗电：${fmtNum(es.totalEnergyConsumption, 1)} kWh｜平均电耗：${fmtNum(es.avgEnergyConsumption, 1)} kWh/100km\n🤖 智驾里程：NOA ${fmtNum(ad.noaMileage, 1)} km / LCC ${fmtNum(ad.lccMileage, 1)} km`;
+    const txt = `📊 ${ym.slice(0, 4)}年${ym.slice(4, 6)}月 小米汽车月度报告\n🚗 行驶里程：${fmtNum(cs.monthMileage, 1)} km（活跃 ${cs.availDays || 0} 天）\n⚡ 总耗电：${fmtNum(es.totalEnergyConsumption, 1)} kWh｜平均电耗：${fmtNum(es.avgEnergyConsumption, 1)} kWh/100km\n🤖 智驾里程：NOA ${fmtNum(noa.noaMileage, 1)} km / LCC ${fmtNum(noa.lccMileage, 1)} km（智驾 ${fmtNum(noa.adDurationHours, 1)}h）`;
     navigator.clipboard?.writeText(txt).then(
       () => toast('已复制月度报告文案', 'success'),
       () => toast('复制失败', 'error')
@@ -369,7 +395,7 @@ export function EfficiencyPage() {
                       {t.tripStartLocation} → {t.tripEndLocation}
                     </span>
                     <b className="tabular" style={{ whiteSpace: 'nowrap' }}>
-                      {fmtNum(t.tripEnergyConsumption, 1)} kWh
+                      {fmtNum(t.computedPowerKwh ?? t.totalPowerConsumption ?? t.tripEnergyConsumption, 1)} kWh
                     </b>
                   </div>
                 ))}
@@ -492,50 +518,58 @@ export function EfficiencyPage() {
                 <div className="card-header">
                   <h3 className="card-title">智驾与能耗分析</h3>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, textAlign: 'center', marginBottom: 18 }}>
-                  <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#10b981' }} className="tabular">
-                      {fmtNum(currentMonthObj.adStats?.adDurationHours, 1)}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>智驾时长(h)</div>
-                  </div>
-                  <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#3b82f6' }} className="tabular">
-                      {fmtNum(currentMonthObj.adStats?.noaMileage, 1)}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>NOA里程(km)</div>
-                  </div>
-                  <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#ec4899' }} className="tabular">
-                      {fmtNum(currentMonthObj.adStats?.lccMileage, 1)}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>LCC里程(km)</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-around', fontSize: 13, padding: '10px 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', marginBottom: 14 }}>
-                  <span>自动泊车：<b>{currentMonthObj.adStats?.apaCount ?? 0}</b> 次</span>
-                  <span>代客泊车：<b>{currentMonthObj.adStats?.avpCount ?? 0}</b> 次</span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-                  {[
-                    ['行驶驱动', currentMonthObj.energyStats?.drivePercent ?? 82, '#ff6900'],
-                    ['空调温控', currentMonthObj.energyStats?.acPercent ?? 9, '#3b82f6'],
-                    ['车载设备', currentMonthObj.energyStats?.devicePercent ?? 5, '#8b5cf6'],
-                    ['其他耗电', currentMonthObj.energyStats?.otherPercent ?? 4, '#94a3b8'],
-                  ].map(([label, pct, color]) => (
-                    <div key={String(label)}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                        <span>{label}</span>
-                        <b className="tabular">{pct}%</b>
+                {(() => {
+                  const noa = getMonthlyNoa(currentMonthObj);
+                  const epct = getMonthlyEnergyPct(currentMonthObj);
+                  return (
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, textAlign: 'center', marginBottom: 18 }}>
+                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: '#10b981' }} className="tabular">
+                            {fmtNum(noa.adDurationHours, 1)}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>智驾时长(h)</div>
+                        </div>
+                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: '#3b82f6' }} className="tabular">
+                            {fmtNum(noa.noaMileage, 1)}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>NOA里程(km)</div>
+                        </div>
+                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-subtle)' }}>
+                          <div style={{ fontSize: 18, fontWeight: 800, color: '#ec4899' }} className="tabular">
+                            {fmtNum(noa.lccMileage, 1)}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>LCC里程(km)</div>
+                        </div>
                       </div>
-                      <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-hover)', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${Number(pct)}%`, background: String(color), borderRadius: 999 }} />
+
+                      <div style={{ display: 'flex', justifyContent: 'space-around', fontSize: 13, padding: '10px 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', marginBottom: 14 }}>
+                        <span>自动泊车：<b>{noa.apaCount}</b> 次</span>
+                        <span>代客泊车：<b>{noa.avpCount}</b> 次</span>
                       </div>
-                    </div>
-                  ))}
-                </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+                        {[
+                          ['行驶驱动', epct.drive, '#ff6900'],
+                          ['空调温控', epct.ac, '#3b82f6'],
+                          ['车载设备', epct.device, '#8b5cf6'],
+                          ['其他耗电', epct.other, '#94a3b8'],
+                        ].map(([label, pct, color]) => (
+                          <div key={String(label)}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                              <span>{label}</span>
+                              <b className="tabular">{pct}%</b>
+                            </div>
+                            <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-hover)', overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${Number(pct)}%`, background: String(color), borderRadius: 999 }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </>

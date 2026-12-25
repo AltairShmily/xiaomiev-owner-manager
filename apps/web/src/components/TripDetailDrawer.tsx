@@ -70,6 +70,64 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
     [perf, isDark]
   );
 
+  const km = Number(detail?.drivingMileage || 0) / 1000;
+  const durationMin = Number(detail?.drivingDuration || 0) / 60000;
+  const maxSpeed = Number(detail?.maxSpeed || 0);
+  const avgSpeed = Number(detail?.avgSpeed || (durationMin > 0 ? km / (durationMin / 60) : 0));
+
+  // 真实小米字段：totalPowerConsumption 为单次耗电量(kWh)，tripEnergyConsumption 为百公里能耗(kWh/100km)，idlePowerConsumption 为怠速耗电(kWh)
+  const rawTotalPower = detail?.totalPowerConsumption;
+  const rawTripEff = detail?.tripEnergyConsumption;
+  const rawIdlePower = detail?.idlePowerConsumption;
+
+  const effPer100 =
+    rawTripEff != null && rawTripEff !== '' && Number.isFinite(Number(rawTripEff)) && Number(rawTripEff) > 0
+      ? Number(rawTripEff)
+      : rawTotalPower != null && Number(rawTotalPower) > 0 && km > 0.3
+        ? Math.round((Number(rawTotalPower) / km) * 1000) / 10
+        : null;
+
+  const totalPowerKwh =
+    rawTotalPower != null && rawTotalPower !== '' && Number.isFinite(Number(rawTotalPower))
+      ? Number(rawTotalPower)
+      : effPer100 != null && km > 0
+        ? Math.round(((effPer100 * km) / 100) * 100) / 100
+        : null;
+
+  const idlePowerKwh =
+    rawIdlePower != null && rawIdlePower !== '' && Number.isFinite(Number(rawIdlePower))
+      ? Number(rawIdlePower)
+      : null;
+
+  // 单程辅助驾驶：严格区分「有具体数据 / 明确为 0 未使用 / 接口返回 null 未下发单程数据」
+  const parseAdKm = (val: unknown): number | null => {
+    if (val == null || val === '') return null;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return null;
+    if (n <= 0) return 0;
+    return km > 0 && n > km * 2 ? n / 1000 : n;
+  };
+  const noaKm = parseAdKm(detail?.noaMileage);
+  const lccKm = parseAdKm(detail?.lccAccMileage);
+  const smartPerf = perf.find((p) => p.item === '智能');
+
+  let adStatusText = '接口未下发单程数据';
+  if ((noaKm != null && noaKm > 0) || (lccKm != null && lccKm > 0)) {
+    const parts: string[] = [];
+    if (noaKm != null && noaKm > 0) {
+      const pct = detail?.noaMileagePercent != null ? ` (${detail.noaMileagePercent}%)` : '';
+      parts.push(`NOA ${fmtNum(noaKm, 1)} km${pct}`);
+    }
+    if (lccKm != null && lccKm > 0) {
+      parts.push(`LCC ${fmtNum(lccKm, 1)} km`);
+    }
+    adStatusText = parts.join(' · ');
+  } else if (noaKm === 0 || lccKm === 0) {
+    adStatusText = '未使用';
+  } else if (smartPerf) {
+    adStatusText = `单程未下发（智能评分 ${smartPerf.score}）`;
+  }
+
   const energyDonutOption = useMemo(() => {
     const colors = ['#ff6900', '#3b82f6', '#8b5cf6', '#94a3b8'];
     return {
@@ -93,7 +151,7 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
           left: 'center',
           top: '42%',
           style: {
-            text: fmtNum(detail?.tripEnergyConsumption, 1),
+            text: totalPowerKwh != null ? fmtNum(totalPowerKwh, 1) : '—',
             fill: isDark ? '#f3f4f6' : '#111827',
             fontSize: 18,
             fontWeight: 800,
@@ -107,19 +165,12 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
         },
       ],
     };
-  }, [eperf, detail, isDark]);
+  }, [eperf, totalPowerKwh, isDark]);
 
   if (!tripId) return null;
 
-  const km = Number(detail?.drivingMileage || 0) / 1000;
-  const durationMin = Number(detail?.drivingDuration || 0) / 60000;
-  const maxSpeed = Number(detail?.maxSpeed || 0);
-  const avgSpeed = Number(detail?.avgSpeed || (durationMin > 0 ? km / (durationMin / 60) : 0));
-  const effPer100 = km > 0 && Number(detail?.tripEnergyConsumption || 0) > 0 ? (Number(detail.tripEnergyConsumption) / km) * 100 : null;
-  const noaKm = Number(detail?.noaMileage || 0) / 1000;
-
   const copySummary = () => {
-    const text = `🚗 小米汽车行程记录\n时间：${fmtDateTime(detail?.tripStartTime)} - ${fmtHM(detail?.tripEndTime)}\n路线：${detail?.tripStartLocation || '起点'} → ${detail?.tripEndLocation || '终点'}\n里程：${fmtNum(km, 1)} km｜用时：${fmtDurationMin(durationMin)}｜均速：${fmtNum(avgSpeed, 1)} km/h｜能耗：${fmtNum(effPer100, 1)} kWh/100km`;
+    const text = `🚗 小米汽车行程记录\n时间：${fmtDateTime(detail?.tripStartTime)} - ${fmtHM(detail?.tripEndTime)}\n路线：${detail?.tripStartLocation || '起点'} → ${detail?.tripEndLocation || '终点'}\n里程：${fmtNum(km, 1)} km｜用时：${fmtDurationMin(durationMin)}｜均速：${fmtNum(avgSpeed, 1)} km/h｜耗电：${fmtNum(totalPowerKwh, 1)} kWh｜百公里能耗：${fmtNum(effPer100, 1)} kWh/100km`;
     navigator.clipboard?.writeText(text).then(
       () => toast('已复制行程分享文案', 'success'),
       () => toast('复制失败，请手动复制', 'error')
@@ -255,24 +306,40 @@ export function TripDetailDrawer({ tripId, fallbackTrip, onClose }: TripDetailDr
           </div>
 
           <div className="card card-compact">
-            <div className="card-title" style={{ marginBottom: 10 }}>更多指标</div>
+            <div className="card-title" style={{ marginBottom: 10 }}>行程能耗与智驾信息</div>
             <div className="grid-2" style={{ gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', fontSize: 13 }}>
-                <span style={{ color: 'var(--text-muted)' }}>本次耗电</span>
-                <b className="tabular">{fmtNum(detail?.tripEnergyConsumption, 2)} kWh</b>
+                <span style={{ color: 'var(--text-muted)' }}>累计耗电</span>
+                <b className="tabular">{totalPowerKwh != null ? `${fmtNum(totalPowerKwh, 1)} kWh` : '—'}</b>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', fontSize: 13 }}>
-                <span style={{ color: 'var(--text-muted)' }}>百公里电耗</span>
+                <span style={{ color: 'var(--text-muted)' }}>行程能耗</span>
                 <b className="tabular">{effPer100 != null ? `${fmtNum(effPer100, 1)} kWh/100km` : '—'}</b>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', fontSize: 13 }}>
-                <span style={{ color: 'var(--text-muted)' }}>辅助驾驶 (NOA)</span>
-                <b className="tabular">{noaKm > 0 ? `${fmtNum(noaKm, 1)} km` : '未使用'}</b>
+                <span style={{ color: 'var(--text-muted)' }}>怠速耗电</span>
+                <b className="tabular">{idlePowerKwh != null ? `${fmtNum(idlePowerKwh, 1)} kWh` : '—'}</b>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'var(--bg-subtle)', fontSize: 13 }}>
                 <span style={{ color: 'var(--text-muted)' }}>轨迹采样点数</span>
                 <b className="tabular">{trackPoints.length} 点</b>
               </div>
+            </div>
+            <div
+              style={{
+                marginTop: 10,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: 'var(--bg-subtle)',
+                fontSize: 13,
+              }}
+            >
+              <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>辅助驾驶 (NOA / LCC)</span>
+              <b className="tabular" style={{ textAlign: 'right' }}>{adStatusText}</b>
             </div>
           </div>
         </div>

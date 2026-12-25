@@ -37,3 +37,15 @@ Base：`https://mobile.iccc.xiaomiev.com/mobile`
 - 门窗与后备箱：`2.1.3`（门锁 1=解锁/2=锁定）、`2.8.3`（电动后备箱）、`5.1.1`~`5.4.1`（四车窗开合 %）
 - 四轮胎压：`9.1.1`~`9.4.1`（四轮胎压）、`9.5.1`（单位 0=kPa/1=BAR/2=PSI，系统统一换算为 kPa）
 - 远程启动：`13.11.4`（状态）、`13.11.5`（上次启动时间戳）
+
+## 4. 实测关键字段与单位约定（防止能耗/智驾统计错位）
+
+- **`trip/detail` 能耗字段**：
+  - `totalPowerConsumption`（字符串，单位 `kWh`）：单次行程总耗电量（累计耗电）
+  - `tripEnergyConsumption`（字符串，单位 `kWh/100km`）：单次行程百公里平均能耗
+  - `idlePowerConsumption`（字符串，单位 `kWh`）：单次行程怠速耗电量
+  - `noaMileage` / `lccAccMileage`：部分车型/固件在单程详情接口返回 `null`，此时前端不误判为「未使用」，完整智驾里程以 `trip/dataPage.noaStat` 与 `queryMonthStats.noaStats` 为准
+- **`queryMonthStats` 月报字段**：
+  - `noaStats`：`adDuration`（毫秒，`/ 3600000` 转小时）、`hnoaMileage`（高速 NOA km）、`cnoaMileage`（城市 NOA km）、`basicPilotMileage`（LCC km）、`apaCnt`（自动泊车）、`avpCnt`（代客泊车）
+  - `energyStats`：`drivingEnergyPercent`（驱动 %）、`tempCtrlEnergyPercent`（温控 %）、`deviceEnergyPercent`（设备 %）、`otherEnergyPercent`（其他 %）
+
