@@ -24,7 +24,8 @@ tags = ["xiaomi", "privacy"]
 [[rules]]
 id = "cn-mobile-phone"
 description = "检测到中国大陆手机号"
-regex = '''(?<![0-9a-zA-Z_-])1[3-9]\d(?:\d{8}|\*{4}\d{4})(?![0-9a-zA-Z_-])'''
+regex = '''(?:^|[^0-9a-zA-Z_-])(1[3-9]\d(?:\d{8}|\*{4}\d{4}))(?:[^0-9a-zA-Z_-]|$)'''
+secretGroup = 1
 tags = ["pii", "phone"]
 
 [allowlist]
